@@ -63,8 +63,8 @@ public class UserData {
         if (this.wallet.getFundBalance() - sum < 0)
             throw new OperationException("Баланс не позволяет списать такую сумму, перевод невозможен");
 
-        wallet.debit(sum);
-        recipientUserData.wallet.credit(sum);
+        wallet.credit(sum);
+        recipientUserData.wallet.debit(sum);
         System.out.printf("Выполнен перевод %s -> %s на сумму %.2f р.\n", authorizedData.login(), recipientUserData.getAuthorizedData().login(), sum);
         printBalance();
 
