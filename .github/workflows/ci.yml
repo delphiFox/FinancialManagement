@@ -1,26 +1,57 @@
-name: Java CI with Maven
+name: Optimized Java Pipeline with Cache and Artifacts
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+
 jobs:
-  build-and-test:
+  build-and-package:
+    name: Build & Save Artifact
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository code
+      - name: Checkout Source Code
         uses: actions/checkout@v4
+
       - name: Set Up JDK 21 with Maven Caching
         uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
-      - name: Build and run tests with Maven
-        run: chmod +x mvnw && ./mvnw clean install
-      - name: Upload Build Artifact (JAR)
+
+      - name: Build Application (JAR)
+        run: chmod +x mvnw && ./mvnw clean package -DskipTests
+
+      - name: Upload Executable JAR
         uses: actions/upload-artifact@v4
         with:
-          name: java-application-jar  # Имя архива артефакта
-          path: target/*.jar          # Путь к файлу на раннере
-          retention-days: 1           # Срок хранения артефакта (дней)
+          name: app-release
+          path: target/*.jar
+          retention-days: 1
+  integration-test:
+    name: Run Tests on Saved Artifact
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set Up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Download Built JAR Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release
+          path: target/
+
+      - name: Verify Downloaded Artifact
+        run: ls -la target/
+
+      - name: Execute Unit & Integration Tests
+        run: ./mvnw test
