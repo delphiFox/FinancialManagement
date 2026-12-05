@@ -1,0 +1,91 @@
+name: Production Ready CI CD Pipeline
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # -------------------------------------------------------------------
+  # JOB 1: Матричное тестирование на разных версиях JDK
+  # -------------------------------------------------------------------
+  matrix-test:
+    name: Test (JDK ${{ matrix.java-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java-version: ['17', '21']
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run Unit & Integration Tests
+        run: chmod +x mvnw && ./mvnw test
+
+  # -------------------------------------------------------------------
+  # JOB 2: Сборка и упаковывание приложения (Только main)
+  # -------------------------------------------------------------------
+  build-and-package:
+    name: Build Application Artifact
+    needs: matrix-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build Executable JAR
+        run: chmod +x mvnw && ./mvnw clean package -DskipTests
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-jar
+          path: target/*.jar
+          retention-days: 1
+
+  # -------------------------------------------------------------------
+  # JOB 3: Автоматический деплой на Staging-контур
+  # -------------------------------------------------------------------
+  deploy-staging:
+    name: Deploy to Staging Environment
+    needs: build-and-package
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.example.com
+
+    steps:
+      - name: Download Built Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-release-jar
+          path: target/
+
+      - name: Execute Staging Deployment
+        env:
+          STAGING_KEY: ${{ secrets.STAGING_API_KEY }}
+        run: |
+          echo "Starting deployment to Staging..."
+          echo "Verifying downloaded artifact:"
+          ls -la target/
+          echo "Authenticating with key: ${STAGING_KEY:0:3}***"
+          echo "Deployment to Staging successfully completed!"
