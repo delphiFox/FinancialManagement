@@ -18,3 +18,9 @@ jobs:
           cache: 'maven'
       - name: Build and run tests with Maven
         run: chmod +x mvnw && ./mvnw clean install
+      - name: Upload Build Artifact (JAR)
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-application-jar  # Имя архива артефакта
+          path: target/*.jar          # Путь к файлу на раннере
+          retention-days: 1           # Срок хранения артефакта (дней)
