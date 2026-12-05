@@ -30,6 +30,7 @@ jobs:
           name: app-release
           path: target/*.jar
           retention-days: 1
+
   integration-test:
     name: Run Tests on Saved Artifact
     needs: build-and-package
