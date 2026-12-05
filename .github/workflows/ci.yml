@@ -9,6 +9,7 @@ jobs:
   build-and-package:
     name: Build & Save Artifact
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
@@ -33,6 +34,7 @@ jobs:
     name: Run Tests on Saved Artifact
     needs: build-and-package
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
@@ -55,3 +57,24 @@ jobs:
 
       - name: Execute Unit & Integration Tests
         run: chmod +x mvnw && ./mvnw test
+
+  matrix-test:
+    name: Test (JDK ${{ matrix.java-version }}, OS ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        java-version: ['17', '21']
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java-version }}
+        uses: actions/setup-java@v5
+        with:
+          java-version: ${{ matrix.java-version }}
+          distribution: 'temurin'
+
+      - name: Run Tests
+        run: ./mvnw test
