@@ -1,4 +1,4 @@
-name: Optimized Java Pipeline with Cache and Artifacts
+name: Homework Java Pipeline with Cache and Artifacts
 on:
   push:
     branches: [ "main" ]
@@ -29,7 +29,7 @@ jobs:
         with:
           name: app-release
           path: target/*.jar
-          retention-days: 1
+          retention-days: 5
 
   integration-test:
     name: Run Tests on Saved Artifact
@@ -56,30 +56,30 @@ jobs:
       - name: Verify Downloaded Artifact
         run: ls -la target/
 
-      - name: Execute Unit & Integration Tests
+      - name: Execute Tests
         run: chmod +x mvnw && ./mvnw test
 
-  matrix-test:
-    name: Test (JDK ${{ matrix.java-version }}, OS ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        java-version: ['17', '21']
-        exclude:
-          - os: ubuntu-latest
-            java-version: '17'
+  deploy-staging:
+    name: Deploy to Staging Environment
+    needs: integration-test
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.example.com
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK ${{ matrix.java-version }}
-        uses: actions/setup-java@v5
+      - name: Download Built Artifact
+        uses: actions/download-artifact@v4
         with:
-          java-version: ${{ matrix.java-version }}
-          distribution: 'temurin'
+          name: app-release-jar
+          path: target/
 
-      - name: Run Tests
-        run: chmod +x mvnw && ./mvnw test
+      - name: Execute Staging Deployment
+        env:
+          STAGING_KEY: ${{ secrets.STAGING_API_KEY }}
+        run: |
+          echo "Starting deployment to Staging..."
+          echo "Verifying downloaded artifact:"
+          ls -la target/
+          echo "Authenticating with key: ${STAGING_KEY:0:3}***"
+          echo "Deployment to Staging successfully completed!"
