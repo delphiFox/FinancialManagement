@@ -10,11 +10,13 @@ jobs:
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v4
+
       - name: Set Up JDK 21 with Maven Caching
         uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
+
       - name: Build and run tests with Maven
         run: chmod +x mvnw && ./mvnw clean install
